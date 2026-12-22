@@ -114,7 +114,8 @@ export type PickData =
   | { kind: 'topic'; topic: TaggedTopic }
   | { kind: 'me' }
   | { kind: 'gift'; id: string }
-  | { kind: 'star' };
+  | { kind: 'star' }
+  | { kind: 'giftbox'; id: number };
 
 export type Selected = PickData | null;
 

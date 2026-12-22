@@ -65,6 +65,19 @@ export function playTwinkle(): void {
   }
 }
 
+/** 拆开礼盒：短促清亮的上升琶音 */
+export function playGiftOpen(): void {
+  try {
+    const ac = ensureCtx();
+    if (!ac) return;
+    const now = ac.currentTime + 0.02;
+    const notes = [587.33, 783.99, 987.77, 1318.51];
+    notes.forEach((freq, i) => bellNote(ac, ac.destination, freq, now + i * 0.06, 0.075, 0.75));
+  } catch {
+    /* 静默失败 */
+  }
+}
+
 /* ------------------------------ 八音盒小调 ------------------------------ */
 
 const MUSIC_BEAT = 0.46;

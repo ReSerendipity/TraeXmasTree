@@ -92,13 +92,14 @@ interface GiftBoxState {
   - `glow`：`Sprite`（`glowTex`，暖金 `0xffd9a0`，additive），位置 `y = h + 0.12`，初始 `opacity = 0`。
   - `hit`：`BoxGeometry(w * 1.32, h * 1.5 + 0.28, d * 1.32)` + `MeshBasicMaterial({ colorWrite: false, depthWrite: false })`，位置 `y = (h * 1.5 + 0.28) / 2`；`hit.userData.pick = { kind: 'giftbox', id }`、`hit.userData.boxId = id`、`renderOrder = -1`；`group.add(hit)` 并把 `hit` 推入 `pickables`（不设 `scope`，不会被既有过滤逻辑清掉）。
     - 说明：`Mesh.raycast` 只依赖几何与相机矩阵，`colorWrite: false` 保证零像素输出又可命中。
-- `boxes` 位置微调（仅把靠前的 4 个往树根收，镜头不动）：
-  - `#0 [-3.45, 2.05]`、`#1 [3.35, 2.1]` 不变
-  - `#2 [2.3, 3.2] → [2.35, 2.62]`
-  - `#3 [-2.15, 3.28] → [-2.2, 2.68]`
-  - `#4 [0.42, 3.68] → [0.5, 2.95]`
-  - `#5 [-4.25, 3.3] → [-4.2, 2.72]`
-  - 目标：桌面 1440×900 与手机 390×844 默认机位下 6 个礼盒完整可见、互不重叠、不被底部 Dock 遮挡；实现时以截图为准，允许 ±0.15 内微调。
+- `boxes` 位置与默认机位（实现中按用户确认的方案调整）：**纯挪礼盒无法同时避开桌面底部 Dock（x 433–1008、y ≥ 821）与手机右侧工具栏（x ≥ 338）**，因此桌面端默认机位略拉远——`VIEW_TARGET_Y 4.55 → 4.3`、`VIEW_CAM_Y 6.08 → 6.8`、`baseDistance()` 下限 `14.2 → 17.5`（桌面 15.56 → 18.5，手机 25.38 不变），整树缩小约 20%，天空与飘雪留白更多；6 个礼盒改沿树前弧线排布：
+  - `#0 [-2.75, 2.25]`（酒红 1.12）
+  - `#1 [2.25, 2.15]`（深林绿 0.95）
+  - `#2 [1.5, 2.55]`（古金 0.72）
+  - `#3 [-1.72, 2.62]`（午夜蓝 0.64）
+  - `#4 [-0.42, 2.7]`（酒红 0.56）
+  - `#5 [0.52, 2.82]`（青绿 0.52）
+  - 目标达成：桌面 1440×900 默认机位 6 个礼盒全部可见、互不重叠、位于 Dock 上方；手机 390×844 全部可见且在右侧工具栏左侧、底部按钮上方。
 
 #### C. 悬停与待拆提示
 - `setHover(obj)`：对带 `userData.boxId` 的对象不做 baseScale 缩放（hit 本身无 baseScale，保险判断）。
@@ -146,7 +147,7 @@ projectGiftBox(id: number): { x: number; y: number } | null
   - 自动消失由 App 4.6s 定时器卸载；同一时刻只保留最新一条（新点击直接替换并重置计时）。
 - `src/App.tsx`：
   - 新增状态：`openedBoxes: Set<number>`、`blessing: { id: number; text: string; anchor: { x; y } | null; tone; final: boolean } | null`，`blessingTimer` 与 `lastBlessingRef` 管理 4.6s 定时器与「不与上一句重复」。
-  - `handleSelect`：遇到 `giftbox` 时调 `sceneRef.current.openGiftBox(d.id)`，成功则 `setSelected(null)`、音效（普通 `playGiftOpen()`，6/6 时 `playChime()`）、更新 `openedBoxes`、取祝福文案（6/6 用 `GIFT_ALL_BLESSING`）、用 `projectGiftBox(d.id)` 取锚点并 `setBlessing(...)`、启动 4.6s 定时器，然后 `return`（不进入 `setSelected`）。
+  - `handleSelect`：遇到 `giftbox` 时调 `sceneRef.current.openGiftBox(d.id)`，成功则 `setSelected(null)`、`setHover(null)`（收起 tooltip）、音效（普通 `playGiftOpen()`，6/6 时 `playChime()`；仅首次拆开第 6 个盒子才用 `GIFT_ALL_BLESSING` + `playChime()`，已拆开再点走普通随机祝福）、更新 `openedBoxes`、取祝福文案、用 `projectGiftBox(d.id)` 取锚点并 `setBlessing({ id, boxId, text, anchor, tone, final })`、启动 4.6s 定时器，然后 `return`（不进入 `setSelected`）；`blessing` 显示期间对同一个 `boxId` 的礼盒隐藏 hover tooltip，避免气泡与 tooltip 叠在一起。
   - `hoverLabel` 增加：`giftbox` → 已拆开「礼盒已拆开 · 再点换一句祝福」，未拆开「树下的礼盒 · 点一下拆开」（依赖 `openedBoxes`）。
   - `.canvas-hint` 文案更新为：`拖动旋转 · 滚轮缩放 · 点击树上的挂饰 · 拆开树下的礼盒 · 让这棵树给你讲个故事`。
   - 渲染 `<GiftBlessing />`（`.app` 内、canvas 之上、不拦截鼠标）。

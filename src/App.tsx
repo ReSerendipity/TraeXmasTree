@@ -18,6 +18,8 @@ import WishTagSign from './components/WishTagSign';
 import ReturnToTreeCard from './components/ReturnToTreeCard';
 import SnowMailboxModal from './components/SnowMailboxModal';
 import ChristmasCountdown from './components/ChristmasCountdown';
+import GiftBlessing from './components/GiftBlessing';
+import { GIFT_ALL_BLESSING, GIFT_BOX_COUNT, GIFT_BOX_TONES, pickGiftBlessing, type GiftBoxTone } from './lib/giftbox';
 import type {
   ArchiveHistoryItem,
   GiftMood,
@@ -37,7 +39,7 @@ import type { TreeScene } from './scene/TreeScene';
 import type { YearReportTheme } from './lib/shareCard';
 import { fetchOverview, fetchTagged, lookupUser } from './lib/api';
 import { computeScale, fmt, fmtTime, truncate } from './lib/format';
-import { playChime, playTwinkle } from './lib/audio';
+import { playChime, playGiftOpen, playTwinkle } from './lib/audio';
 import { isGiftMood, moodDef } from './lib/gifts';
 import { DEFAULT_FRAME, frameDef, isOrnamentFrame } from './lib/frames';
 import { buildStory } from './lib/story';
@@ -285,6 +287,9 @@ export default function App() {
   const sceneRef = useRef<TreeScene | null>(null);
   const toastTimer = useRef<number | null>(null);
   const freshTimer = useRef<number | null>(null);
+  // V19：拆礼盒祝福气泡的定时器与「不与上一句重复」记忆
+  const blessingTimer = useRef<number | null>(null);
+  const lastBlessingRef = useRef('');
   const taggedRef = useRef<TaggedResult | null>(null);
 
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -327,6 +332,16 @@ export default function App() {
   const [returnCardOpen, setReturnCardOpen] = useState(false);
   // V17 P1：雪地信箱（公共留言板，本地 mock 存储验收）
   const [mailboxOpen, setMailboxOpen] = useState(false);
+  // V19：树下礼盒（每次进入页面复位）与拆盒祝福气泡
+  const [openedBoxes, setOpenedBoxes] = useState<Set<number>>(() => new Set());
+  const [blessing, setBlessing] = useState<{
+    id: number;
+    boxId: number;
+    text: string;
+    anchor: { x: number; y: number } | null;
+    tone: GiftBoxTone;
+    final: boolean;
+  } | null>(null);
 
   // 深链解析留下的待办；解析完成后清空，并同步回地址栏
   const [pendingUser, setPendingUser] = useState<string | null>(boot.user);
@@ -352,6 +367,12 @@ export default function App() {
     setToast(text);
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(null), 3200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (blessingTimer.current) window.clearTimeout(blessingTimer.current);
+    };
   }, []);
 
   const updateJournal = useCallback((fn: (prev: YearJournal) => YearJournal) => {
@@ -752,9 +773,41 @@ export default function App() {
   }, [storyOpen, storyIndex, storyChapters.length, updateJournal]);
 
   /* ------------------------------- 交互回调 ------------------------------- */
-  const handleSelect = useCallback((d: PickData) => {
-    setSelected(d);
-  }, []);
+  const handleSelect = useCallback(
+    (d: PickData) => {
+      if (d.kind === 'giftbox') {
+        const sc = sceneRef.current;
+        const res = sc?.openGiftBox(d.id);
+        if (!res) return;
+        setSelected(null);
+        // 拆盒瞬间收起 hover tooltip，避免和祝福气泡叠在一起；鼠标再次移动时会自然恢复
+        setHover(null);
+        const wasOpen = openedBoxes.has(d.id);
+        const next = new Set(openedBoxes);
+        next.add(d.id);
+        setOpenedBoxes(next);
+        const final = !wasOpen && next.size >= GIFT_BOX_COUNT;
+        const text = final ? GIFT_ALL_BLESSING : pickGiftBlessing(lastBlessingRef.current);
+        lastBlessingRef.current = text;
+        const anchor = sc?.projectGiftBox(d.id) ?? null;
+        setBlessing({
+          id: Date.now(),
+          boxId: d.id,
+          text,
+          anchor,
+          tone: GIFT_BOX_TONES[d.id] ?? 'gold',
+          final,
+        });
+        if (blessingTimer.current) window.clearTimeout(blessingTimer.current);
+        blessingTimer.current = window.setTimeout(() => setBlessing(null), 4600);
+        if (final) playChime();
+        else playGiftOpen();
+        return;
+      }
+      setSelected(d);
+    },
+    [openedBoxes]
+  );
 
   const handleHover = useCallback((data: PickData | null, x: number, y: number) => {
     setHover(data ? { data, x, y } : null);
@@ -1694,8 +1747,11 @@ export default function App() {
       const g = gifts.find((x) => x.id === d.id) ?? selectedGift;
       return g ? `为 ${g.profile.name} 点亮的星愿（${moodDef(g.mood).label}）` : '一颗圣诞星愿';
     }
+    if (d.kind === 'giftbox') {
+      return openedBoxes.has(d.id) ? '礼盒已拆开 · 再点换一句祝福' : '树下的礼盒 · 点一下拆开';
+    }
     return ornament ? `${ornament.profile.name} 的社区挂饰` : '我的社区挂饰';
-  }, [hover, ornament, gifts, selectedGift]);
+  }, [hover, ornament, gifts, selectedGift, openedBoxes]);
 
   const topicsCount = tagged?.topics.length ?? 0;
   const postsCount = Math.max(topicsCount, tagged?.tag.topicCount ?? 0);
@@ -1984,7 +2040,7 @@ export default function App() {
 
       {/* 底部操作区 */}
       <div className="dock-wrap">
-        <p className="canvas-hint">拖动旋转 · 滚轮缩放 · 点击树上的挂饰 · 让这棵树给你讲个故事</p>
+        <p className="canvas-hint">拖动旋转 · 滚轮缩放 · 点击树上的挂饰 · 拆开树下的礼盒 · 让这棵树给你讲个故事</p>
         <div className="dock glass">
           <button className="btn btn-primary dock-primary" onClick={handleLightsUp}>
             <SparkIcon />
@@ -2034,7 +2090,8 @@ export default function App() {
       )}
 
       {/* 悬停提示（贴边时向内收，避免溢出视口） */}
-      {hover && hoverLabel && (
+      {/* 祝福气泡显示期间，不再给同一个礼盒叠 hover tooltip；鼠标移开或气泡消失后自然恢复 */}
+      {hover && hoverLabel && !(hover.data.kind === 'giftbox' && blessing?.boxId === hover.data.id) && (
         <div
           className="tooltip"
           style={{
@@ -2243,6 +2300,17 @@ export default function App() {
 
       {/* V15：页面点亮时飘过的弹幕层（位于弹层之上、启动终端之下） */}
       <LightDanmaku ref={danmakuRef} />
+
+      {/* V19：拆开树下礼盒的祝福气泡 */}
+      {blessing && (
+        <GiftBlessing
+          key={blessing.id}
+          text={blessing.text}
+          anchor={blessing.anchor}
+          tone={blessing.tone}
+          final={blessing.final}
+        />
+      )}
 
       {/* Toast */}
       {toast && <div className="toast">{toast}</div>}
