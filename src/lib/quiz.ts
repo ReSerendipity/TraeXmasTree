@@ -25,6 +25,8 @@ export type QuizHostPose = 'ask' | 'listen' | 'think' | 'cheer';
 
 export interface QuizOption {
   id: string;
+  /** 选中后盖到展签册上的短标签 */
+  stamp: string;
   /** 选项主文案（展品铭牌） */
   label: string;
   /** 一行补充说明 */
@@ -33,6 +35,14 @@ export interface QuizOption {
   reply: string;
   /** 计入观展身份的分值 */
   weights: Partial<Record<QuizPersonaId, number>>;
+}
+
+export interface QuizStationMeta {
+  key: 'moment' | 'tool' | 'echo' | 'exhibit' | 'letter';
+  short: string;
+  color: string;
+  soft: string;
+  caption: string;
 }
 
 export interface QuizQuestion {
@@ -89,6 +99,15 @@ export const HOST_IMAGES: Record<QuizHostPose, string> = {
   cheer: '/trae-ba/host-cheer.png',
 };
 
+/** V17：五站展签收集制的站点视觉元数据（与 QUIZ_QUESTIONS 一一对应） */
+export const QUIZ_STATION_META: QuizStationMeta[] = [
+  { key: 'moment', short: '初见', color: '#ffcf6e', soft: 'rgba(255, 207, 110, 0.16)', caption: '时刻展品' },
+  { key: 'tool', short: '工具间', color: '#32f08c', soft: 'rgba(50, 240, 140, 0.15)', caption: '协作工具' },
+  { key: 'echo', short: '回声', color: '#7cc4ff', soft: 'rgba(124, 196, 255, 0.16)', caption: '社区回声' },
+  { key: 'exhibit', short: '展馆', color: '#c7a6ff', soft: 'rgba(199, 166, 255, 0.16)', caption: '年度展品' },
+  { key: 'letter', short: '2027', color: '#ff9aac', soft: 'rgba(255, 154, 172, 0.16)', caption: '未来来信' },
+];
+
 export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 'q1-first-meet',
@@ -100,6 +119,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     options: [
       {
         id: 'q1-a',
+        stamp: '第一次点亮',
         label: '第一次打开 TRAE，看它替我把项目跑起来',
         detail: '那一刻只有一个念头：原来还能这样写。',
         reply: '第一次见面，它就先替你把一小块世界点亮了。',
@@ -107,6 +127,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       },
       {
         id: 'q1-b',
+        stamp: '聊成现实',
         label: '在对话框里一句一句，把想法聊成能用的东西',
         detail: '从「我想要」到「它居然真的能用」。',
         reply: '你负责想，它负责陪你把想法变成真的。',
@@ -114,6 +135,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       },
       {
         id: 'q1-c',
+        stamp: '红灯变绿',
         label: '为了一个红灯，和 TRAE 一起改到它变绿',
         detail: '报错、重试、再试一次。',
         reply: '红灯亮着的时候，你没有走开。记住这份耐心。',
@@ -121,6 +143,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       },
       {
         id: 'q1-d',
+        stamp: '留下掌声',
         label: '在社区里翻别人的经验帖，顺手留了个赞',
         detail: '先看看别人怎么走，再决定自己往哪走。',
         reply: '你从别人的脚步里认路，也把自己的掌声留在了那儿。',
@@ -138,6 +161,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     options: [
       {
         id: 'q2-a',
+        stamp: '稳指挥官',
         label: '先让 Agent 读一遍项目，再列计划动手',
         detail: '把方向盘握稳，把琐事交出去。',
         reply: '你先看全局，再让它出发——这是很稳的指挥官节奏。',
@@ -145,6 +169,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       },
       {
         id: 'q2-b',
+        stamp: '自己拍板',
         label: '关键代码自己写，重复的活交给 AI',
         detail: '该我拍板的地方，我一个字都不省。',
         reply: '你把 AI 当搭档，而不是替身。手上的功夫还在。',
@@ -152,6 +177,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       },
       {
         id: 'q2-c',
+        stamp: '贴报错的人',
         label: '边调试边问，把报错原样贴给 TRAE 看',
         detail: '「它说这几行有问题，你怎么看？」',
         reply: '报错贴过去，问题就被人接住了——这是你今年的常用招式。',
@@ -159,6 +185,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       },
       {
         id: 'q2-d',
+        stamp: '先逛再试',
         label: '先逛模板、看别人怎么用，再回来试自己的',
         detail: '多读一遍别人的做法，少走一点弯路。',
         reply: '你总先看一圈，把别人的好办法悄悄装进自己口袋。',
@@ -176,6 +203,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     options: [
       {
         id: 'q3-a',
+        stamp: '写下踩坑',
         label: '会发主题帖，把踩过的坑和做成的东西记下来',
         detail: '哪怕只有一个人用得上，也值得写。',
         reply: '你把走过的路留在帖子里，后来的人会看见。',
@@ -183,6 +211,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       },
       {
         id: 'q3-b',
+        stamp: '认真回帖',
         label: '常在别人的帖子下面认真回复、答疑',
         detail: '「我也遇到过，我是这样解决的。」',
         reply: '有人提问的时候，你愿意认真接住——这很难得。',
@@ -190,6 +219,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       },
       {
         id: 'q3-c',
+        stamp: '安静看帖',
         label: '安静看帖、收藏，偶尔点一个赞',
         detail: '不常出声，但好内容都被你记住了。',
         reply: '不常出声的人，也在认真看每一件展品。',
@@ -197,6 +227,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       },
       {
         id: 'q3-d',
+        stamp: '挂出作品',
         label: '参加 #圣诞VibeCoding 这类活动，把作品挂出来',
         detail: '把做出来的东西，真的摆到大家面前。',
         reply: '你不只来逛展，还把作品挂上了墙。树上会记住它。',
@@ -214,6 +245,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     options: [
       {
         id: 'q4-a',
+        stamp: '跑通的项目',
         label: '一个终于跑通、能拿得出手的项目',
         detail: '它不一定完美，但它真的能用了。',
         reply: '你相信做出来的东西自己会说话。它已经站在展台上了。',
@@ -221,6 +253,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       },
       {
         id: 'q4-b',
+        stamp: '被看见的话',
         label: '一句被伙伴点亮、认真回复过的话',
         detail: '原来我写的东西，真的有人看到。',
         reply: '被人看见的那一刻，你记了很久。这就是社区的意义。',
@@ -228,6 +261,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       },
       {
         id: 'q4-c',
+        stamp: '没做完的想法',
         label: '一个还没做完、但舍不得放弃的想法',
         detail: '它还在路上，明年接着做。',
         reply: '没做完不代表没发生。你的展厅里，永远有下一件作品。',
@@ -235,6 +269,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       },
       {
         id: 'q4-d',
+        stamp: '2026 的记录',
         label: '一张写着 2026 的记录，一次和社区的相遇',
         detail: '证明这一年，我真的来过。',
         reply: '有些年份不需要作品来证明，你来过就是意义。',
@@ -252,6 +287,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     options: [
       {
         id: 'q5-a',
+        stamp: '继续造物',
         label: '「今年辛苦了，继续陪我造点真东西吧。」',
         detail: '少一点空想，多一点能跑起来的东西。',
         reply: '那就约好：明年也一起把想法落到地上。',
@@ -259,6 +295,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       },
       {
         id: 'q5-b',
+        stamp: '用得更野',
         label: '「明年想从‘会用’，变成‘用得更野’。」',
         detail: '想知道自己还能把它用到多远。',
         reply: '野一点好。会用它的人，明年会走得更远。',
@@ -266,6 +303,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       },
       {
         id: 'q5-c',
+        stamp: '写给别人',
         label: '「希望明年的我，也能把踩过的坑写给别人。」',
         detail: '自己淋过雨，也替别人撑一下伞。',
         reply: '写下来，你的经验就会成为别人的地图。',
@@ -273,6 +311,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       },
       {
         id: 'q5-d',
+        stamp: '喜欢的事',
         label: '「愿我们都在树下，还在做喜欢的事。」',
         detail: '慢一点也没关系，喜欢就够了。',
         reply: '那就慢慢走。树一直都在，你也一直都在。',
@@ -482,19 +521,26 @@ export function writeQuizDismissed(): void {
 }
 
 /** 根据问卷结果给年报预填字段的补丁（只填空字段，不覆盖用户已经写过的内容） */
-export function quizJournalPrefill(result: QuizResult, journal: { keyword: string; yearWish: string }): {
+export function quizJournalPrefill(
+  result: QuizResult,
+  journal: { keyword: string; yearWish: string; yearColor?: string }
+): {
   keyword?: string;
   keywordCustom?: boolean;
   yearWish?: string;
+  yearColor?: YearColorId;
 } {
   const persona = QUIZ_PERSONAS[result.personaId] ?? QUIZ_PERSONAS.wanderer;
-  const patch: { keyword?: string; keywordCustom?: boolean; yearWish?: string } = {};
+  const patch: { keyword?: string; keywordCustom?: boolean; yearWish?: string; yearColor?: YearColorId } = {};
   if (!journal.keyword.trim()) {
     patch.keyword = persona.keyword;
-    patch.keywordCustom = true;
+    patch.keywordCustom = false;
   }
   if (!journal.yearWish.trim()) {
     patch.yearWish = persona.yearWish;
+  }
+  if (!journal.yearColor) {
+    patch.yearColor = persona.colorId;
   }
   return patch;
 }

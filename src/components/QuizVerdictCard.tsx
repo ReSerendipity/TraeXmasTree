@@ -40,13 +40,13 @@ export default function QuizVerdictCard({ quiz, onOpenQuiz }: Props) {
         <div className="year-quiz-copy">
           <p className="year-quiz-kicker">TRAE宝 的入馆判词 · 尚未解锁</p>
           <h4 className="year-quiz-title">你的 2026 观展身份，还在展柜里</h4>
-          <p className="year-quiz-tagline">「回答 5 道关于你和 TRAE 的小问题，每题都可以跳过」</p>
+          <p className="year-quiz-tagline">「走完五站，每站收一枚展签，也都可以留空白」</p>
           <p className="year-quiz-verdict">
-            答完这 5 道入馆题，TRAE宝 会写下一句只属于你的年度判词，并把观展身份、年度关键词与 2027 寄语一起写进这份年报。
+            走完五站入馆展签，TRAE宝 会写下一句只属于你的年度判词，并把观展身份、年度关键词、年度颜色与 2027 寄语一起写进这份年报。
           </p>
           <div className="year-quiz-actions">
             <button type="button" className="btn btn-primary btn-sm" onClick={onOpenQuiz}>
-              去答 5 道题，解锁专属年报
+              去集齐 5 枚展签，解锁专属年报
             </button>
             <span className="year-quiz-actions-note">只需一分钟 · 每题可跳过</span>
           </div>
@@ -87,10 +87,10 @@ export default function QuizVerdictCard({ quiz, onOpenQuiz }: Props) {
         </p>
         <div className="year-quiz-meta">
           <span>
-            认真回答 <b>{quiz.answeredCount}</b> / {QUIZ_QUESTIONS.length}
+            有效展签 <b>{quiz.answeredCount}</b> / {QUIZ_QUESTIONS.length}
           </span>
           <span>
-            跳过 <b>{skipped}</b>
+            空白展签 <b>{skipped}</b>
           </span>
           <span>
             年度关键词 <b>「{persona.keyword}」</b>

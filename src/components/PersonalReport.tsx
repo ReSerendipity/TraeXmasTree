@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type {
@@ -126,6 +126,9 @@ export default function PersonalReport({
   const [giftDraft, setGiftDraft] = useState('');
   const [keywordDraft, setKeywordDraft] = useState(journal.keyword);
   const [yearWishDraft, setYearWishDraft] = useState(journal.yearWish);
+  // V17：问卷五枚展签已经写好关键词 / 寄语 / 颜色时，第五幕默认收起编辑区，只留一个「改一改」
+  const [defineExpanded, setDefineExpanded] = useState(false);
+  const defineAutoCollapsedRef = useRef(false);
   const [summaryState, setSummaryState] = useState<SummaryState>({
     loading: false,
     summary: null,
@@ -609,6 +612,37 @@ export default function PersonalReport({
   const candidates = buildKeywordCandidates(profile, journal, ownGifts.length, !!ornament, summary);
   const activeKeyword = journal.keyword.trim();
   const quizPersona = quizPersonaFor(quiz);
+  const quizDerivedDefine =
+    !!quizPersona &&
+    activeKeyword === quizPersona.keyword &&
+    journal.yearWish.trim() === quizPersona.yearWish;
+  const showDerivedDefine = !!quizPersona && quizDerivedDefine && !defineExpanded;
+  const derivedColorDef = yearColorDef(journal.yearColor || quizPersona?.colorId || recommendedColor);
+
+  // 问卷结果刚写入时，等 journal 预填落盘后自动收起一次第五幕编辑区；用户手动展开后不再抢回
+  useEffect(() => {
+    if (quizDerivedDefine && !defineAutoCollapsedRef.current) {
+      defineAutoCollapsedRef.current = true;
+      setDefineExpanded(false);
+    }
+  }, [quizDerivedDefine]);
+
+  // 手动展开后点「收起，用回展签写好的」：恢复问卷展签推导的关键词 / 寄语 / 颜色，再收起编辑区
+  const restoreQuizDefine = () => {
+    if (!quizPersona) return;
+    onJournalPatch(
+      {
+        keyword: quizPersona.keyword,
+        keywordCustom: false,
+        yearWish: quizPersona.yearWish,
+        yearColor: quizPersona.colorId,
+      },
+      `用回五站展签写好的年度定义「${quizPersona.keyword}」`
+    );
+    setKeywordDraft(quizPersona.keyword);
+    setYearWishDraft(quizPersona.yearWish);
+    setDefineExpanded(false);
+  };
   const totalTraces = Math.max(1, journal.visitDays.length) + (ornament ? 1 : 0) + ownGifts.length +
     journal.litTreeCount + journal.storyChapters.length + journal.worksViewed.length +
     (journal.shareCards + journal.giftCards + journal.yearReports);
@@ -1819,11 +1853,76 @@ export default function PersonalReport({
 
           {act === 4 && (
             <>
-              <h5 className="journey-h">2026 是什么样的一年，由你来写</h5>
+              <h5 className="journey-h">
+                {quizPersona ? '五枚展签，已经替你写好这一页' : '2026 是什么样的一年，由你来写'}
+              </h5>
               <p className="journey-lead">
-                最后一步：选一个关键词、写一句给 2027 的话、挑一套配色。下面的实时预览会跟着你变化。
+                {quizPersona
+                  ? '关键词、给 2027 的话和年度颜色，都来自你刚集齐的入馆展签。想调整时再展开「改一改」，不用重新选一遍。'
+                  : '最后一步：选一个关键词、写一句给 2027 的话、挑一套配色。下面的实时预览会跟着你变化。'}
               </p>
 
+              {showDerivedDefine && quizPersona && (
+                <div className="define-derived" aria-label="由五站展签写好的年度定义">
+                  <div className="define-derived-head">
+                    <span className="define-derived-badge">
+                      <i aria-hidden="true" />
+                      五站展签已写好 · 无需重填
+                    </span>
+                    <span className="define-derived-source">来自 2026 观展身份「{quizPersona.title}」</span>
+                  </div>
+                  <div className="define-derived-grid">
+                    <div className="define-derived-card">
+                      <span>年度关键词</span>
+                      <b>「{journal.keyword}」</b>
+                      <em>来自观展身份的判词</em>
+                    </div>
+                    <div className="define-derived-card">
+                      <span>写给 2027</span>
+                      <b>“{journal.yearWish}”</b>
+                      <em>来自第五站「寄给 2027」的展签</em>
+                    </div>
+                    <div className="define-derived-card">
+                      <span>年度颜色</span>
+                      <b style={{ color: derivedColorDef.color }}>
+                        <i style={{ background: derivedColorDef.color }} aria-hidden="true" />
+                        {derivedColorDef.label}
+                      </b>
+                      <em>来自你这一年的展签主色</em>
+                    </div>
+                    <div className="define-derived-card">
+                      <span>年度板块</span>
+                      <b>{activeCategory || '来自公开足迹'}</b>
+                      <em>{activeCategory ? '来自常逛板块' : '读取公开足迹后会自动补上'}</em>
+                    </div>
+                  </div>
+                  <div className="define-derived-actions">
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm define-expand-btn"
+                      onClick={() => setDefineExpanded(true)}
+                    >
+                      改一改
+                    </button>
+                    <span className="define-derived-hint">只有想换关键词、配色或寄语时才需要展开</span>
+                  </div>
+                </div>
+              )}
+
+              {!showDerivedDefine && (
+                <div className="define-editor">
+                  {quizPersona && (
+                    <div className="define-editor-head">
+                      <span>正在手动调整年报定义 · 不会改动已收集的五枚展签</span>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={restoreQuizDefine}
+                      >
+                        收起，用回展签写好的
+                      </button>
+                    </div>
+                  )}
               <div className="define-block">
                 <span className="act-label">① 选一枚年度关键词，或自己写</span>
                 <div className="keyword-chips">
@@ -1997,6 +2096,8 @@ export default function PersonalReport({
                   })}
                 </div>
               </div>
+                </div>
+              )}
 
               <div className="annual-picks" aria-label="我的年度之最">
                 <span className="annual-picks-title">我的年度之最 · 五项都已写进你的年报</span>

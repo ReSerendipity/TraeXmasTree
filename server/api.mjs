@@ -3,6 +3,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { handleWallApi } from './wall.mjs';
 
 const FORUM = 'https://forum.trae.cn';
 const UA = 'TRAE-Community-Xmas-Tree/1.0 (read-only public data demo)';
@@ -485,6 +486,11 @@ async function proxyAvatar(p, res) {
 export async function handleApi(req, res) {
   const url = new URL(req.url || '/', 'http://localhost');
   const pathname = url.pathname;
+  // V17：雪地信箱写接口（GET / POST / DELETE），其余 API 仍保持只读
+  if (pathname === '/api/wall' || pathname.startsWith('/api/wall/')) {
+    await handleWallApi(req, res, url);
+    return;
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     sendJson(res, { error: 'method_not_allowed' }, 405);
     return;

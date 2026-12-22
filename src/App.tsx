@@ -13,6 +13,10 @@ import BootTerminal from './components/BootTerminal';
 import CoBuildPanel from './components/CoBuildPanel';
 import LightDanmaku, { type DanmakuHandle } from './components/LightDanmaku';
 import MyArchive from './components/MyArchive';
+import WishTagModal from './components/WishTagModal';
+import WishTagSign from './components/WishTagSign';
+import ReturnToTreeCard from './components/ReturnToTreeCard';
+import SnowMailboxModal from './components/SnowMailboxModal';
 import type {
   ArchiveHistoryItem,
   GiftMood,
@@ -74,6 +78,14 @@ import {
   GUEST_NAME,
   type CoBuildState,
 } from './lib/cobuild';
+import {
+  MAX_WISH_LEN,
+  clearWishTag,
+  readWishTag,
+  writeWishTag,
+  type TreeWishTag,
+  type WishMood,
+} from './lib/wishTag';
 
 const STORAGE_KEY = 'trae-xmas-ornament-v2';
 const PROFILE_CACHE_KEY = 'trae-xmas-profile-cache-v1';
@@ -308,6 +320,12 @@ export default function App() {
   const [giftBusy, setGiftBusy] = useState(false);
   const [sceneError, setSceneError] = useState<string | null>(null);
   const [sceneReady, setSceneReady] = useState(false);
+  // V16：树下许愿木牌（仅本机）与年报后的归树行动卡
+  const [wishTag, setWishTag] = useState<TreeWishTag | null>(() => readWishTag());
+  const [wishModalOpen, setWishModalOpen] = useState(false);
+  const [returnCardOpen, setReturnCardOpen] = useState(false);
+  // V17 P1：雪地信箱（公共留言板，本地 mock 存储验收）
+  const [mailboxOpen, setMailboxOpen] = useState(false);
 
   // 深链解析留下的待办；解析完成后清空，并同步回地址栏
   const [pendingUser, setPendingUser] = useState<string | null>(boot.user);
@@ -687,14 +705,17 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || quizOpen) return;
-      if (coBuildOpen) setCoBuildOpen(false);
+      if (mailboxOpen) setMailboxOpen(false);
+      else if (wishModalOpen) setWishModalOpen(false);
+      else if (returnCardOpen) setReturnCardOpen(false);
+      else if (coBuildOpen) setCoBuildOpen(false);
       else if (reportTab) setReportTab(null);
       else if (archiveOpen) setArchiveOpen(false);
       else if (selected) setSelected(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [coBuildOpen, reportTab, archiveOpen, selected, quizOpen]);
+  }, [coBuildOpen, reportTab, archiveOpen, selected, quizOpen, wishModalOpen, returnCardOpen, mailboxOpen]);
 
   /* ------------------------------- 故事章节 ------------------------------- */
   const storyChapters = useMemo(
@@ -909,8 +930,10 @@ export default function App() {
   const handleQuizEnterTree = useCallback(
     (result: QuizResult) => {
       applyQuizResult(result);
+      // 归树行动卡：树长成后再出现（由下方渲染条件等待 growthPhase 回到 idle）
+      if (!wishTag) setReturnCardOpen(true);
     },
-    [applyQuizResult]
+    [applyQuizResult, wishTag]
   );
 
   const handleQuizViewReport = useCallback(
@@ -1171,6 +1194,69 @@ export default function App() {
     },
     [gifts, selected, updateJournal, showToast]
   );
+
+  /* --------------------------- V16：树下许愿木牌（仅本机） --------------------------- */
+  const wishPrefill = useMemo(() => {
+    if (wishTag) return wishTag.text;
+    const yearWish = journal.yearWish.trim();
+    if (yearWish) return yearWish.slice(0, MAX_WISH_LEN);
+    const keyword = journal.keyword.trim();
+    if (keyword) return `愿 2027，继续做一个${keyword}的人。`.slice(0, MAX_WISH_LEN);
+    const persona = quizResult ? quizPersonaFor(quizResult) : null;
+    if (persona?.title) return `愿 2027，带着「${persona.title}」的劲继续发光。`.slice(0, MAX_WISH_LEN);
+    return '';
+  }, [wishTag, journal.yearWish, journal.keyword, quizResult]);
+
+  const openWishModal = useCallback(() => {
+    setReturnCardOpen(false);
+    setWishModalOpen(true);
+    setSelected(null);
+  }, []);
+
+  const handleSaveWish = useCallback(
+    (text: string, mood: WishMood, name: string) => {
+      const now = new Date().toISOString();
+      const isFirstWish = !wishTag;
+      const next: TreeWishTag = {
+        version: 1,
+        text,
+        mood,
+        name,
+        createdAt: wishTag?.createdAt ?? now,
+        updatedAt: now,
+      };
+      setWishTag(next);
+      writeWishTag(next);
+      setWishModalOpen(false);
+      setReturnCardOpen(false);
+      if (isFirstWish) sceneRef.current?.triggerLightsUp();
+      setCoBuild((prev) =>
+        addCoBuildDeed(
+          prev,
+          'wish',
+          isFirstWish ? `在树下挂了一块许愿木牌：「${truncate(text, 16)}」` : '改了改树下的许愿木牌'
+        )
+      );
+      updateJournal((prev) =>
+        pushJournalEvent(
+          prev,
+          isFirstWish ? 'wish' : 'wish-edit',
+          isFirstWish ? `在树下挂上许愿木牌：「${truncate(text, 16)}」` : '改了改树下的许愿木牌'
+        )
+      );
+      playTwinkle();
+      showToast(isFirstWish ? '许愿木牌已挂好，它会一直留在这棵树下' : '许愿木牌已更新');
+    },
+    [showToast, updateJournal, wishTag]
+  );
+
+  const handleRemoveWish = useCallback(() => {
+    setWishTag(null);
+    clearWishTag();
+    setWishModalOpen(false);
+    updateJournal((prev) => pushJournalEvent(prev, 'wish-remove', '取下了自己的许愿木牌'));
+    showToast('已取下许愿木牌，想写的时候随时可以再挂一块');
+  }, [showToast, updateJournal]);
 
   const handleGiftCard = useCallback(
     async (giftId?: string) => {
@@ -1624,6 +1710,21 @@ export default function App() {
 
   const localCount = gifts.length + (ornament ? 1 : 0);
   const archiveHasOrnament = !!ornament;
+  const quietScene =
+    uiEntered &&
+    !terminalVisible &&
+    growthPhase === 'idle' &&
+    !quizOpen &&
+    !reportTab &&
+    !modalState &&
+    !archiveOpen &&
+    !storyOpen &&
+    !coBuildOpen &&
+    !onboardOpen &&
+    !wishModalOpen &&
+    !mailboxOpen;
+  const showReturnCard = returnCardOpen && !wishTag && quietScene && !selected;
+  const showWishSign = !!wishTag && quietScene && mode === 'data' && !selected;
 
   const terminalScale = useMemo(
     () => (overview ? computeScale(overview.stats) : null),
@@ -1642,6 +1743,7 @@ export default function App() {
     uiEntered && 'ui-in',
     growthPhase === 'growing' && 'is-growing',
     growthPhase === 'done' && 'is-grown',
+    showWishSign && 'has-wish-sign',
   ]
     .filter(Boolean)
     .join(' ');
@@ -1749,8 +1851,38 @@ export default function App() {
         </button>
       )}
 
-      {/* 右侧快捷入口：重答入馆问卷 / 重看玩法 / 我的圣诞档案 */}
+      {/* V16：我的许愿木牌（本机私人，挂在树旁；点一下可改） */}
+      {showWishSign && wishTag && <WishTagSign tag={wishTag} onEdit={openWishModal} />}
+
+      {/* 右侧快捷入口：星愿架 / 重答入馆问卷 / 重看玩法 / 我的圣诞档案 */}
       <div className="side-tools" aria-label="快捷入口">
+        <button
+          type="button"
+          className="side-tool glass side-tool-wish"
+          onClick={() => openModal('gift')}
+          aria-label={`打开星愿架，为社区伙伴点一颗星（已有 ${gifts.length}/${MAX_GIFTS} 颗）`}
+          title={`星愿架：已有 ${gifts.length}/${MAX_GIFTS} 颗 · 点击为社区伙伴点一颗星`}
+        >
+          <StarIcon />
+          <span className="side-tool-label">星愿</span>
+          <i className="side-tool-wish-count">
+            {gifts.length}/{MAX_GIFTS}
+          </i>
+        </button>
+        <button
+          type="button"
+          className="side-tool glass side-tool-mailbox"
+          onClick={() => {
+            setMailboxOpen(true);
+            setSelected(null);
+          }}
+          aria-label="打开雪地信箱，写一句公开留言"
+          title="雪地信箱：写下今年留在树下的一句话"
+        >
+          <MailIcon />
+          <span className="side-tool-label">信箱</span>
+          <i className="side-tool-mail-dot" aria-hidden="true" />
+        </button>
         <button
           type="button"
           className="side-tool glass"
@@ -1869,6 +2001,21 @@ export default function App() {
         </div>
       </div>
 
+      {/* V16：年报后的归树行动卡（树长成后出现，给用户一件可以留下的事） */}
+      {showReturnCard && (
+        <ReturnToTreeCard
+          prefill={wishPrefill}
+          giftsCount={gifts.length}
+          maxGifts={MAX_GIFTS}
+          onWriteWish={openWishModal}
+          onGiveStar={() => {
+            setReturnCardOpen(false);
+            openModal('gift');
+          }}
+          onDismiss={() => setReturnCardOpen(false)}
+        />
+      )}
+
       {/* 悬停提示（贴边时向内收，避免溢出视口） */}
       {hover && hoverLabel && (
         <div
@@ -1898,6 +2045,31 @@ export default function App() {
           onHang={handleHang}
           onGift={handleGift}
           onRemoveGift={handleRemoveGift}
+        />
+      )}
+
+      {/* V16：许愿木牌编辑弹层 */}
+      {wishModalOpen && (
+        <WishTagModal
+          existing={wishTag}
+          defaultName={coBuild?.name ?? GUEST_NAME}
+          prefillText={wishPrefill}
+          onClose={() => setWishModalOpen(false)}
+          onSave={handleSaveWish}
+          onRemove={handleRemoveWish}
+        />
+      )}
+
+      {/* V17 P1：雪地信箱（公共留言板） */}
+      {mailboxOpen && (
+        <SnowMailboxModal
+          defaultName={coBuild?.name ?? GUEST_NAME}
+          onClose={() => setMailboxOpen(false)}
+          onPosted={(text) => {
+            updateJournal((prev) =>
+              pushJournalEvent(prev, 'wall', `在雪地信箱留下一句话：「${truncate(text, 16)}」`)
+            );
+          }}
         />
       )}
 
@@ -1966,8 +2138,11 @@ export default function App() {
           initialLookupName={reportLookup}
           yearBusy={yearBusy}
           onClose={() => {
+            const wasMe = reportTab === 'me';
             setReportTab(null);
             setReportLookup(null);
+            // 看完「我的年报」回到树下时，给一件可以留下的事：挂许愿木牌或为伙伴点星
+            if (wasMe && !wishTag) setReturnCardOpen(true);
           }}
           onOpenStory={openStory}
           onPickUser={handlePickUserFromReport}
@@ -2098,6 +2273,23 @@ function BrandCrest({ size = 34 }: { size?: number }) {
 }
 
 /* -------------------------------- 图标 -------------------------------- */
+
+function MailIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3.5" y="5.5" width="17" height="13" rx="2.5" />
+      <path d="M4 7l8 6 8-6" />
+    </svg>
+  );
+}
+
+function StarIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3.4l2.6 5.5 6 .8-4.4 4.3 1.1 6L12 17.2 6.7 20l1.1-6L3.4 9.7l6-.8L12 3.4z" />
+    </svg>
+  );
+}
 
 function SparkIcon() {
   return (

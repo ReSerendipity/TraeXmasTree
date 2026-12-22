@@ -77,10 +77,6 @@ async function statOrNull(file) {
 
 const server = http.createServer(async (req, res) => {
   try {
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
-      sendText(res, 405, 'Method not allowed');
-      return;
-    }
     let url;
     try {
       url = new URL(req.url || '/', 'http://localhost');
@@ -90,6 +86,10 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname.startsWith('/api/')) {
       await handleApi(req, res);
+      return;
+    }
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      sendText(res, 405, 'Method not allowed');
       return;
     }
 
