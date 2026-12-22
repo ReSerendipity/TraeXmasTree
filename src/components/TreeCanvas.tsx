@@ -13,6 +13,8 @@ interface Props {
   onBackgroundClick: () => void;
   onScene: (scene: TreeScene | null) => void;
   onError: (message: string) => void;
+  /** V18：启动页 / 问卷 / 报告等弹层遮挡画布时暂停 3D 渲染，降低卡顿与耗电 */
+  suspended?: boolean;
 }
 
 export default function TreeCanvas(props: Props) {
@@ -36,6 +38,7 @@ export default function TreeCanvas(props: Props) {
       return;
     }
     sceneRef.current = scene;
+    scene.setSuspended(!!latest.current.suspended);
     latest.current.onScene(scene);
     return () => {
       latest.current.onScene(null);
@@ -65,6 +68,10 @@ export default function TreeCanvas(props: Props) {
   useEffect(() => {
     if (sceneRef.current) sceneRef.current.setGiftStars(props.gifts);
   }, [props.gifts]);
+
+  useEffect(() => {
+    sceneRef.current?.setSuspended(!!props.suspended);
+  }, [props.suspended]);
 
   return (
     <div

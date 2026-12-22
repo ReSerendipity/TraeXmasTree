@@ -53,9 +53,61 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const mediaMatches = (q: string): boolean =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(q).matches;
 
-/** 移动端（粗指针）把像素比上限降到 1.5，少渲染约 44% 像素，帧率更稳 */
-function pixelRatioCap(): number {
-  return Math.min(window.devicePixelRatio || 1, mediaMatches('(pointer: coarse)') ? 1.5 : 2);
+export type SceneQuality = 'high' | 'medium' | 'low';
+
+export interface SceneQualityInfo {
+  tier: SceneQuality;
+  gpu: string;
+  forced: boolean;
+  pixelRatio: number;
+  composerRatio: number;
+  samples: number;
+}
+
+/** V18 画质档位：低档针对核显 / 软件渲染，降低像素比与后期渲染分辨率，避免 Bloom 把帧率拖到 30 以下 */
+const QUALITY_PRESETS: Record<
+  SceneQuality,
+  { prCap: number; coarsePrCap: number; samples: number; composerRatio: number }
+> = {
+  high: { prCap: 2, coarsePrCap: 1.5, samples: 4, composerRatio: 1 },
+  medium: { prCap: 1.25, coarsePrCap: 1.15, samples: 0, composerRatio: 0.9 },
+  low: { prCap: 1, coarsePrCap: 1, samples: 0, composerRatio: 0.72 },
+};
+
+function readForcedQuality(): SceneQuality | null {
+  try {
+    const q = new URLSearchParams(window.location.search).get('quality');
+    if (q === 'high' || q === 'medium' || q === 'low') return q;
+    const saved = window.localStorage.getItem('trae-xmas-quality');
+    if (saved === 'high' || saved === 'medium' || saved === 'low') return saved;
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+function readGpuLabel(renderer: THREE.WebGLRenderer): string {
+  try {
+    const gl = renderer.getContext();
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || '');
+  } catch {
+    return '';
+  }
+}
+
+/** 先按 GPU 字符串预判档位（Intel 核显 / 软件渲染直接低档）；运行时再按实测帧率逐级下调 */
+function detectQuality(renderer: THREE.WebGLRenderer, coarse: boolean): { tier: SceneQuality; gpu: string; forced: boolean } {
+  const gpu = readGpuLabel(renderer);
+  const forced = readForcedQuality();
+  if (forced) return { tier: forced, gpu, forced: true };
+  if (/swiftshader|llvmpipe|software/i.test(gpu)) return { tier: 'low', gpu, forced: false };
+  if (/intel.*\b(uhd|hd graphics|iris|graphics)\b/i.test(gpu) || /mali|adreno|powervr/i.test(gpu)) {
+    return { tier: 'low', gpu, forced: false };
+  }
+  if (/intel.*arc/i.test(gpu)) return { tier: 'medium', gpu, forced: false };
+  if (coarse) return { tier: 'medium', gpu, forced: false };
+  return { tier: 'high', gpu, forced: false };
 }
 
 function mulberry32(seed: number): () => number {
@@ -437,6 +489,17 @@ export class TreeScene {
   private hoverRaf = 0;
   private lastHoverEvt: PointerEvent | null = null;
 
+  // V18：自适应画质与离屏 / 弹层遮挡暂停
+  private quality: SceneQuality = 'high';
+  private qualityGpu = '';
+  private qualityForced = false;
+  private composerScale = 1;
+  private suspended = false;
+  private docHidden = false;
+  private perfFrames = 0;
+  private perfTime = 0;
+  private perfWarmup = 1.8;
+
   // groups
   private baseGroup = new THREE.Group();
   private treeGroup = new THREE.Group();
@@ -528,14 +591,18 @@ export class TreeScene {
 
     this.reducedMotion = mediaMatches('(prefers-reduced-motion: reduce)');
     this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: false,
       alpha: false,
       preserveDrawingBuffer: false,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(pixelRatioCap());
+    const detected = detectQuality(this.renderer, coarse);
+    this.quality = detected.tier;
+    this.qualityGpu = detected.gpu;
+    this.qualityForced = detected.forced;
+    this.composerScale = QUALITY_PRESETS[this.quality].composerRatio;
+    this.renderer.setPixelRatio(this.tierPixelRatio());
     this.renderer.setSize(w, h);
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
     this.renderer.domElement.style.display = 'block';
@@ -598,21 +665,8 @@ export class TreeScene {
     this.controls.target.set(0, VIEW_TARGET_Y, 0);
     this.controls.update();
 
-    /* 后期：UnrealBloom 泛光 + OutputPass（ACES 色调映射 + sRGB 输出） */
-    const pr = this.renderer.getPixelRatio();
-    const rt = new THREE.WebGLRenderTarget(Math.max(1, Math.round(w * pr)), Math.max(1, Math.round(h * pr)), {
-      type: THREE.HalfFloatType,
-      samples: coarse ? 0 : 4,
-    });
-    this.composer = new EffectComposer(this.renderer, rt);
-    this.composer.setPixelRatio(pr);
-    this.composer.setSize(w, h);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), coarse ? 0.22 : 0.28, 0.3, 0.95);
-    this.composer.addPass(this.bloomPass);
-    this.composer.addPass(new OutputPass());
-    this.composer.setPixelRatio(pr);
-    this.composer.setSize(w, h);
+    /* 后期：UnrealBloom 泛光 + OutputPass（ACES 色调映射 + sRGB 输出）；按 V18 画质档位决定 MSAA / 渲染分辨率 */
+    this.buildComposer(w, h, coarse);
 
     // lights —— 冷蓝环境 + 暖白主光 + 树顶星暖光
     this.scene.add(new THREE.HemisphereLight(0x9db9ff, 0x070b18, 0.42));
@@ -644,12 +698,132 @@ export class TreeScene {
     dom.addEventListener('pointerup', this.onPointerUp);
     dom.addEventListener('pointermove', this.onPointerMove);
     dom.addEventListener('pointerleave', this.onPointerLeave);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+    this.qualityGpu = this.qualityGpu || 'unknown';
+    dom.dataset.quality = this.quality;
+    dom.dataset.composerRatio = String(this.composerScale);
+    dom.dataset.gpu = this.qualityGpu.slice(0, 80);
+    dom.dataset.paused = '0';
 
     this.resizeObs = new ResizeObserver(() => this.resize());
     this.resizeObs.observe(container);
     this.resize();
     this.animate();
   }
+
+  /* ------------------------------ V18 画质与调度 ------------------------------ */
+
+  private tierPixelRatio(): number {
+    const coarse = mediaMatches('(pointer: coarse)');
+    const preset = QUALITY_PRESETS[this.quality];
+    const cap = coarse ? preset.coarsePrCap : preset.prCap;
+    return Math.min(window.devicePixelRatio || 1, cap);
+  }
+
+  private composerPixelRatio(): number {
+    return this.tierPixelRatio() * this.composerScale;
+  }
+
+  private updatePointPixelRatio(pr: number): void {
+    for (const m of [this.needleMat, this.lightMat, this.skyStarMat, this.snowMat]) {
+      if (m) m.uniforms.uPR.value = pr;
+    }
+  }
+
+  private buildComposer(w: number, h: number, coarse = mediaMatches('(pointer: coarse)')): void {
+    (this.composer as EffectComposer | undefined)?.dispose?.();
+    const preset = QUALITY_PRESETS[this.quality];
+    const pr = this.tierPixelRatio();
+    const renderPR = pr * this.composerScale;
+    const rt = new THREE.WebGLRenderTarget(
+      Math.max(1, Math.round(w * renderPR)),
+      Math.max(1, Math.round(h * renderPR)),
+      {
+        type: THREE.HalfFloatType,
+        samples: coarse ? 0 : preset.samples,
+      }
+    );
+    this.composer = new EffectComposer(this.renderer, rt);
+    this.composer.setPixelRatio(renderPR);
+    this.composer.setSize(w, h);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), coarse ? 0.22 : 0.28, 0.3, 0.95);
+    this.composer.addPass(this.bloomPass);
+    this.composer.addPass(new OutputPass());
+    this.composer.setPixelRatio(renderPR);
+    this.composer.setSize(w, h);
+    this.updatePointPixelRatio(renderPR);
+    const dom = this.renderer.domElement;
+    if (dom) {
+      dom.dataset.quality = this.quality;
+      dom.dataset.composerRatio = String(this.composerScale);
+      dom.dataset.gpu = (this.qualityGpu || '').slice(0, 80);
+    }
+  }
+
+  private setQuality(tier: SceneQuality): void {
+    if (this.quality === tier) return;
+    this.quality = tier;
+    this.composerScale = QUALITY_PRESETS[tier].composerRatio;
+    const w = Math.max(1, this.container.clientWidth);
+    const h = Math.max(1, this.container.clientHeight);
+    this.renderer.setPixelRatio(this.tierPixelRatio());
+    this.renderer.setSize(w, h);
+    this.buildComposer(w, h);
+    this.resize();
+    this.perfFrames = 0;
+    this.perfTime = 0;
+    this.perfWarmup = 2.2;
+  }
+
+  /** 弹层 / 启动页遮住画布或标签页切到后台时暂停渲染；恢复时重置时钟避免时间跳变 */
+  setSuspended(suspended: boolean): void {
+    if (this.disposed) return;
+    this.suspended = suspended;
+    this.renderer.domElement.dataset.paused = suspended || this.docHidden ? '1' : '0';
+    if (suspended) {
+      if (this.raf) {
+        cancelAnimationFrame(this.raf);
+        this.raf = 0;
+      }
+      return;
+    }
+    if (!this.docHidden && !this.raf) {
+      this.clock.getDelta();
+      this.perfFrames = 0;
+      this.perfTime = 0;
+      this.perfWarmup = 1.4;
+      this.animate();
+    }
+  }
+
+  getQualityInfo(): SceneQualityInfo {
+    return {
+      tier: this.quality,
+      gpu: this.qualityGpu,
+      forced: this.qualityForced,
+      pixelRatio: this.tierPixelRatio(),
+      composerRatio: this.composerScale,
+      samples: mediaMatches('(pointer: coarse)') ? 0 : QUALITY_PRESETS[this.quality].samples,
+    };
+  }
+
+  private onVisibilityChange = (): void => {
+    this.docHidden = document.hidden;
+    this.renderer.domElement.dataset.paused = this.suspended || this.docHidden ? '1' : '0';
+    if (this.docHidden) {
+      if (this.raf) {
+        cancelAnimationFrame(this.raf);
+        this.raf = 0;
+      }
+    } else if (!this.suspended && !this.raf && !this.disposed) {
+      this.clock.getDelta();
+      this.perfFrames = 0;
+      this.perfTime = 0;
+      this.perfWarmup = 1.2;
+      this.animate();
+    }
+  };
 
   /* ------------------------------ 静态底景 ------------------------------ */
 
@@ -1996,6 +2170,7 @@ export class TreeScene {
     const W = 1080;
     const H = 900;
     const prevPR = this.renderer.getPixelRatio();
+    const prevComposerPR = this.composerPixelRatio();
     const prevPos = this.camera.position.clone();
     const prevQuat = this.camera.quaternion.clone();
     const prevTarget = this.controls.target.clone();
@@ -2049,14 +2224,14 @@ export class TreeScene {
     } finally {
       this.renderer.setPixelRatio(prevPR);
       this.renderer.setSize(cw, ch, false);
-      this.composer.setPixelRatio(prevPR);
+      this.composer.setPixelRatio(prevComposerPR);
       this.composer.setSize(cw, ch);
       this.camera.aspect = prevAspect;
       this.camera.updateProjectionMatrix();
       this.camera.position.copy(prevPos);
       this.camera.quaternion.copy(prevQuat);
       this.controls.target.copy(prevTarget);
-      for (const m of mats) if (m) m.uniforms.uPR.value = prevPR;
+      for (const m of mats) if (m) m.uniforms.uPR.value = prevComposerPR;
       this.setGrowthUniforms(prevGrow);
       const ornK = sstep(0.5, 0.94, prevGrow);
       const avatarK = sstep(0.58, 1, prevGrow);
@@ -2168,16 +2343,15 @@ export class TreeScene {
     if (this.disposed) return;
     const w = Math.max(1, this.container.clientWidth);
     const h = Math.max(1, this.container.clientHeight);
-    const pr = pixelRatioCap();
+    const pr = this.tierPixelRatio();
+    const composerPR = this.composerPixelRatio();
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(w, h);
-    this.composer.setPixelRatio(pr);
+    this.composer.setPixelRatio(composerPR);
     this.composer.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    for (const m of [this.needleMat, this.lightMat, this.skyStarMat, this.snowMat]) {
-      if (m) m.uniforms.uPR.value = pr;
-    }
+    this.updatePointPixelRatio(composerPR);
     if (!this.fly) {
       const req = this.baseDistance();
       const dir = this.camera.position.clone().sub(this.controls.target);
@@ -2190,10 +2364,36 @@ export class TreeScene {
   /* ------------------------------- 动画循环 ------------------------------- */
 
   private animate = (): void => {
-    if (this.disposed) return;
+    if (this.disposed || this.suspended || this.docHidden) return;
     this.raf = requestAnimationFrame(this.animate);
-    const dt = Math.min(0.05, this.clock.getDelta());
+    const rawDt = this.clock.getDelta();
+    const dt = Math.min(0.05, rawDt);
     const t = (this.elapsed += dt);
+
+    // V18 自适应降档：实测帧率不够时逐级降低后期分辨率，只降不升，避免来回抖动
+    if (!this.qualityForced) {
+      if (this.perfWarmup > 0) {
+        this.perfWarmup -= rawDt;
+      } else {
+        this.perfFrames += 1;
+        this.perfTime += Math.min(0.25, rawDt);
+        if (this.perfFrames >= 48) {
+          const avg = this.perfTime / this.perfFrames;
+          const fps = avg > 0 ? 1 / avg : 60;
+          this.perfFrames = 0;
+          this.perfTime = 0;
+          if (fps < 55 && this.quality === 'high') {
+            this.setQuality('medium');
+          } else if (fps < 48 && this.quality === 'medium') {
+            this.setQuality('low');
+          } else if (fps < 40 && this.quality === 'low' && this.composerScale > 0.62) {
+            this.composerScale = 0.6;
+            this.resize();
+            this.perfWarmup = 2;
+          }
+        }
+      }
+    }
 
     if (this.needleMat) this.needleMat.uniforms.uTime.value = t;
     if (this.lightMat) this.lightMat.uniforms.uTime.value = t;
@@ -2372,6 +2572,7 @@ export class TreeScene {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
     if (this.hoverRaf) cancelAnimationFrame(this.hoverRaf);
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
     this.resizeObs.disconnect();
     const dom = this.renderer.domElement;
     dom.removeEventListener('pointerdown', this.onPointerDown);

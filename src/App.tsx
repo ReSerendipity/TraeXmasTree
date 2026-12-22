@@ -17,6 +17,7 @@ import WishTagModal from './components/WishTagModal';
 import WishTagSign from './components/WishTagSign';
 import ReturnToTreeCard from './components/ReturnToTreeCard';
 import SnowMailboxModal from './components/SnowMailboxModal';
+import ChristmasCountdown from './components/ChristmasCountdown';
 import type {
   ArchiveHistoryItem,
   GiftMood,
@@ -1733,6 +1734,18 @@ export default function App() {
   const terminalReady = !!overview && !!tagged && !!(sceneReady || sceneError);
   const terminalRevealsQuiz = terminalLeaving && quizOpen;
   const terminalRevealScene = terminalLeaving && !quizOpen;
+  // V18：只要有一层全屏 / 居中弹层盖住树，就暂停 WebGL 渲染；故事模式需要镜头动效，保持渲染
+  const sceneSuspended =
+    !uiEntered ||
+    (terminalVisible && !terminalRevealScene) ||
+    quizOpen ||
+    !!reportTab ||
+    !!modalState ||
+    archiveOpen ||
+    coBuildOpen ||
+    onboardOpen ||
+    wishModalOpen ||
+    mailboxOpen;
   const appClass = [
     'app',
     storyOpen && 'story-open',
@@ -1761,6 +1774,7 @@ export default function App() {
         onBackgroundClick={handleBackgroundClick}
         onScene={handleScene}
         onError={handleSceneError}
+        suspended={sceneSuspended}
       />
       <div className="vignette" aria-hidden="true" />
 
@@ -1775,6 +1789,9 @@ export default function App() {
             <p className="brand-caption">A Community Christmas Tree · 2026</p>
           </div>
         </div>
+
+        {/* V18：圣诞树页面倒计时（圣诞节前 / 当天 / 节后三种状态） */}
+        {uiEntered && !terminalVisible && !quizOpen && <ChristmasCountdown />}
 
         <div className="top-right">
           {coBuild && (

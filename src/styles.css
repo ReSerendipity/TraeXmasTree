@@ -9406,3 +9406,212 @@ textarea:focus-visible {
     font-size: 8.5px;
   }
 }
+
+/* ========================================================================== */
+/* V18：性能优化 —— 面板背景已近不透明，去掉 WebGL 上反复重算的 backdrop blur */
+/* ========================================================================== */
+.glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: linear-gradient(180deg, rgba(23, 24, 26, 0.94), rgba(13, 14, 15, 0.96));
+}
+
+/* ========================================================================== */
+/* V18：圣诞树页面倒计时（节前 / 圣诞当天 / 节后三种氛围）                      */
+/* ========================================================================== */
+.xmas-count {
+  flex: 0 1 auto;
+  min-width: 0;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+  padding: 8px 15px 8px 10px;
+  border-radius: 12px;
+  pointer-events: none;
+  color: var(--trae-text, #f5f9fe);
+  background: linear-gradient(135deg, rgba(26, 21, 11, 0.93), rgba(12, 16, 13, 0.95));
+  border: 1px solid rgba(255, 209, 138, 0.3);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: border-color 0.25s ease, background 0.25s ease, opacity 0.25s ease;
+}
+.xmas-count.is-today {
+  border-color: rgba(50, 240, 140, 0.5);
+  background: linear-gradient(135deg, rgba(12, 26, 19, 0.94), rgba(12, 17, 14, 0.96));
+  box-shadow: 0 0 0 1px rgba(50, 240, 140, 0.1), 0 14px 34px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.xmas-count.is-after {
+  border-color: rgba(150, 200, 255, 0.28);
+  background: linear-gradient(135deg, rgba(12, 21, 31, 0.93), rgba(12, 15, 19, 0.95));
+}
+.xmas-count-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: #ffd38a;
+  background: rgba(255, 211, 138, 0.12);
+  border: 1px solid rgba(255, 211, 138, 0.28);
+  box-shadow: 0 0 16px -6px rgba(255, 205, 120, 0.65);
+}
+.xmas-count.is-after .xmas-count-icon {
+  color: #a9d4ff;
+  background: rgba(148, 197, 255, 0.1);
+  border-color: rgba(148, 197, 255, 0.26);
+  box-shadow: 0 0 16px -6px rgba(148, 197, 255, 0.55);
+}
+.xmas-count.is-today .xmas-count-icon {
+  color: #32f08c;
+  background: rgba(50, 240, 140, 0.12);
+  border-color: rgba(50, 240, 140, 0.36);
+  box-shadow: 0 0 18px -6px rgba(50, 240, 140, 0.6);
+}
+.xmas-count-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.xmas-count-kicker {
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 8px;
+  letter-spacing: 1.3px;
+  line-height: 1.2;
+  color: var(--trae-text-3, #8a8f99);
+  white-space: nowrap;
+}
+.xmas-count-line {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  white-space: nowrap;
+  font-size: 12.5px;
+  line-height: 1.1;
+  color: var(--trae-text-2, #c3c7d1);
+}
+.xmas-count-line-short {
+  display: none;
+}
+.xmas-count-days {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  color: #ffd38a;
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 18px rgba(255, 205, 120, 0.32);
+}
+.xmas-count-days em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: rgba(255, 211, 138, 0.78);
+}
+.xmas-count.is-after .xmas-count-days {
+  color: #a9d4ff;
+  text-shadow: 0 0 18px rgba(148, 197, 255, 0.28);
+}
+.xmas-count.is-after .xmas-count-days em {
+  color: rgba(169, 212, 255, 0.76);
+}
+.xmas-count.is-today .xmas-count-lead {
+  font-size: 15px;
+  font-weight: 700;
+  color: #dfffee;
+  letter-spacing: 0.1px;
+}
+.xmas-count-sub {
+  max-width: 310px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--trae-text-3, #8a8f99);
+}
+
+@media (max-width: 1260px) {
+  .xmas-count {
+    padding: 8px 12px 8px 9px;
+    gap: 8px;
+  }
+  .xmas-count-sub {
+    display: none;
+  }
+  .xmas-count-icon {
+    width: 30px;
+    height: 30px;
+  }
+}
+@media (max-width: 1060px) and (min-width: 921px) {
+  .xmas-count-kicker {
+    display: none;
+  }
+  .xmas-count-line {
+    font-size: 11.5px;
+    gap: 5px;
+  }
+  .xmas-count-days {
+    font-size: 22px;
+  }
+  .xmas-count.is-today .xmas-count-lead {
+    font-size: 12.5px;
+  }
+}
+@media (max-width: 920px) {
+  .xmas-count {
+    position: absolute;
+    top: 58px;
+    left: auto;
+    right: 0;
+    transform: none;
+    margin-top: 0;
+    padding: 5px 12px 5px 7px;
+    gap: 7px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(26, 21, 11, 0.92), rgba(12, 16, 13, 0.94));
+  }
+  .xmas-count.is-after {
+    background: linear-gradient(135deg, rgba(12, 21, 31, 0.92), rgba(12, 15, 19, 0.94));
+  }
+  .xmas-count.is-today {
+    background: linear-gradient(135deg, rgba(12, 26, 19, 0.93), rgba(12, 17, 14, 0.95));
+  }
+  .xmas-count-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+  }
+  .xmas-count-icon svg {
+    width: 15px;
+    height: 15px;
+  }
+  .xmas-count-kicker,
+  .xmas-count-sub {
+    display: none;
+  }
+  .xmas-count-line-full {
+    display: none;
+  }
+  .xmas-count-line-short {
+    display: flex;
+    font-size: 11.5px;
+    gap: 4px;
+  }
+  .xmas-count-days {
+    font-size: 19px;
+  }
+  .xmas-count-days em {
+    font-size: 9.5px;
+  }
+  .xmas-count.is-today .xmas-count-lead {
+    font-size: 12.5px;
+  }
+}
