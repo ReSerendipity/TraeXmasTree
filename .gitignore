@@ -1,0 +1,7 @@
+node_modules/
+dist/
+package-lock.json
+screenshots/e2e/
+.DS_Store
+*.local
+*.log

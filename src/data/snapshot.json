@@ -1,0 +1,222 @@
+{
+  "overview": {
+    "fetchedAt": "2026-12-21T06:34:50.494Z",
+    "source": "snapshot",
+    "stats": {
+      "users": 164863,
+      "posts": 830690,
+      "topics": 98708,
+      "likes": 623133,
+      "active30": 20934,
+      "usersToday": 373,
+      "postsToday": 922,
+      "likesToday": 4794,
+      "users7d": 2979,
+      "posts7d": 8519,
+      "likes7d": 37336,
+      "siteCreatedAt": "2026-01-27T10:55:23.652Z",
+      "title": "TRAE 官方中文社区"
+    },
+    "users": [
+      {
+        "id": 1490,
+        "username": "骆谦实",
+        "name": "骆谦实",
+        "title": "活跃用户",
+        "avatar": "/api/avatar?p=%2Fuser_avatar%2Fforum.trae.cn%2F%E9%AA%86%E8%B0%A6%E5%AE%9E%2F96%2F1494_2.png"
+      },
+      {
+        "id": 90674,
+        "username": "HancksLiu",
+        "name": "👩‍🎤科学怪人",
+        "title": "我是好人",
+        "avatar": "/api/avatar?p=%2Fuser_avatar%2Fforum.trae.cn%2Fhancksliu%2F96%2F308717_2.png"
+      },
+      {
+        "id": 903,
+        "username": "JasonShane",
+        "name": "JasonShane",
+        "title": "社区捣蛋鬼",
+        "avatar": "/api/avatar?p=%2Fuser_avatar%2Fforum.trae.cn%2Fjasonshane%2F96%2F5557_2.png"
+      },
+      {
+        "id": 24,
+        "username": "Damond",
+        "name": "Damond",
+        "title": "社区MVP",
+        "avatar": "/api/avatar?p=%2Fuser_avatar%2Fforum.trae.cn%2Fdamond%2F96%2F234419_2.png"
+      },
+      {
+        "id": 26,
+        "username": "大模型善后工程师-K叔",
+        "name": "大模型善后工程师-K叔",
+        "title": "社区核心伙伴",
+        "avatar": "/api/avatar?p=%2Fuser_avatar%2Fforum.trae.cn%2F%E5%A4%A7%E6%A8%A1%E5%9E%8B%E5%96%84%E5%90%8E%E5%B7%A5%E7%A8%8B%E5%B8%88-k%E5%8F%94%2F96%2F27204_2.png"
+      },
+      {
+        "id": 9971,
+        "username": "悬念",
+        "name": "NamuneX",
+        "title": "冰冰冰？！",
+        "avatar": "/api/avatar?p=%2Fuser_avatar%2Fforum.trae.cn%2F%E6%82%AC%E5%BF%B5%2F96%2F320524_2.png"
+      },
+      {
+        "id": 21,
+        "username": "汤圆",
+        "name": "汤圆",
+        "title": "無限進步",
+        "avatar": "/api/avatar?p=%2Fuser_avatar%2Fforum.trae.cn%2F%E6%B1%A4%E5%9C%86%2F96%2F220514_2.png"
+      },
+      {
+        "id": 28,
+        "username": "迟迟",
+        "name": "迟迟",
+        "title": "社区核心伙伴",
+        "avatar": "/api/avatar?p=%2Fuser_avatar%2Fforum.trae.cn%2F%E8%BF%9F%E8%BF%9F%2F96%2F312190_2.png"
+      },
+      {
+        "id": 2266,
+        "username": "4682B4",
+        "name": "4682B4",
+        "title": "社区活力之星",
+        "avatar": "/api/avatar?p=%2Fuser_avatar%2Fforum.trae.cn%2F4682b4%2F96%2F31434_2.png"
+      },
+      {
+        "id": 41,
+        "username": "Fire",
+        "name": "Fire",
+        "title": "無限進步",
+        "avatar": "/api/avatar?p=%2Fuser_avatar%2Fforum.trae.cn%2Ffire%2F96%2F283_2.png"
+      },
+      {
+        "id": 27,
+        "username": "CC3",
+        "name": "CC3",
+        "title": "社区核心伙伴",
+        "avatar": "/api/avatar?p=%2Fuser_avatar%2Fforum.trae.cn%2Fcc3%2F96%2F233633_2.png"
+      },
+      {
+        "id": 30,
+        "username": "世博",
+        "name": "世博",
+        "title": "社区核心伙伴",
+        "avatar": "/api/avatar?p=%2Fuser_avatar%2Fforum.trae.cn%2F%E4%B8%96%E5%8D%9A%2F96%2F8573_2.png"
+      }
+    ],
+    "trackedUsers": []
+  },
+  "tagged": {
+    "fetchedAt": "2026-12-21T06:34:50.740Z",
+    "source": "snapshot",
+    "tag": {
+      "id": 138,
+      "name": "圣诞VibeCoding",
+      "slug": "138-tag",
+      "path": "138-tag/138",
+      "url": "https://forum.trae.cn/tag/138-tag/138",
+      "topicCount": 7
+    },
+    "topics": [
+      {
+        "id": 615907,
+        "title": "【圣诞VibeCoding】星尘幻梦‑交互式3D粒子圣诞树",
+        "slug": "topic",
+        "postsCount": 1,
+        "replyCount": 0,
+        "createdAt": "2026-12-21T06:00:15.972Z",
+        "excerpt": "【圣诞VibeCoding】星尘幻梦‑交互式3D粒子圣诞树 :christmas_tree:作品介绍 作品名称：星尘幻梦‑交互式3D粒子圣诞树 创作想法：做一个氛围感拉满的网页交互式电子圣诞树，不用复杂配置，打开网页即可体验圣诞氛围。以粒&hellip;",
+        "views": 10,
+        "likeCount": 2,
+        "lastPoster": "姜金雷",
+        "category": "案例与作品",
+        "url": "https://forum.trae.cn/t/topic/615907"
+      },
+      {
+        "id": 615904,
+        "title": "【圣诞VibeCoding】这棵树经历了四季，只为今晚的闪耀~",
+        "slug": "topic",
+        "postsCount": 1,
+        "replyCount": 0,
+        "createdAt": "2026-12-21T05:46:50.875Z",
+        "excerpt": "春土、夏夜、秋金、冬雪，每一段都是这棵树真实经历过的一段时间；树不是&quot;变出来&quot;的，是攒出来的。最后星星落下来挂上去，是因为它长到了那个高度。",
+        "views": 12,
+        "likeCount": 2,
+        "lastPoster": "用户12308",
+        "category": "案例与作品",
+        "url": "https://forum.trae.cn/t/topic/615904"
+      },
+      {
+        "id": 615903,
+        "title": "【圣诞VibeCoding】圣诞快到了，自定义一个属于自己的圣诞树吧~",
+        "slug": "topic",
+        "postsCount": 1,
+        "replyCount": 0,
+        "createdAt": "2026-12-21T05:43:50.606Z",
+        "excerpt": "作品介绍：前往作品网站，自定义元素设计属于自己的圣诞树，支持导出图片~ 成果展示： 制作过程： 一轮直出mvp项目，后续进行简单优化部署上线~ 体验方式： ChristmasTree丨圣诞树",
+        "views": 9,
+        "likeCount": 3,
+        "lastPoster": "JasonShane",
+        "category": "案例与作品",
+        "url": "https://forum.trae.cn/t/topic/615903"
+      },
+      {
+        "id": 615900,
+        "title": "【圣诞VibeCoding】圣诞礼物开箱",
+        "slug": "topic",
+        "postsCount": 1,
+        "replyCount": 0,
+        "createdAt": "2026-12-21T05:31:38.397Z",
+        "excerpt": "做了个圣诞礼物开箱作品。 作品介绍： 作品名称：圣诞礼物开箱 创作想法：圣诞礼物套娃开箱，可以打开6层圣诞礼物，打开圣诞彩蛋，开箱之后收集礼物图鉴。 成果展示： 开箱前： 拆完显示圣诞礼物清单 收&hellip;",
+        "views": 8,
+        "likeCount": 3,
+        "lastPoster": "风子小薇",
+        "category": "案例与作品",
+        "url": "https://forum.trae.cn/t/topic/615900"
+      },
+      {
+        "id": 615897,
+        "title": "【圣诞VibeCoding】PixelTree · 会发光的像素圣诞树",
+        "slug": "topic",
+        "postsCount": 1,
+        "replyCount": 0,
+        "createdAt": "2026-12-21T05:19:41.161Z",
+        "excerpt": "看到活动海报上的 const tree = new PixelTree()，就想真的在浏览器里种一棵会发光的像素圣诞树。 作品介绍 《PixelTree · 会发光的像素圣诞树》 是一个单文件 HTML 互动作品：纯 Canvas 手写像&hellip;",
+        "views": 7,
+        "likeCount": 3,
+        "lastPoster": "u2486413017224684",
+        "category": "案例与作品",
+        "url": "https://forum.trae.cn/t/topic/615897"
+      },
+      {
+        "id": 615896,
+        "title": "【圣诞VibeCoding】圣诞奇遇",
+        "slug": "topic",
+        "postsCount": 1,
+        "replyCount": 0,
+        "createdAt": "2026-12-21T05:19:35.103Z",
+        "excerpt": "作品简介 圣诞奇遇，是一个装在一个 HTML 文件里的圣诞主题小站。它把&quot;等圣诞&quot;这件事拆成四段能玩的事：看倒计时、写愿望、送贺卡、定行程。打开即用，不注册、无外部依赖，电脑手机都能跑。 体验地址：https://37r1jhst0w4s&hellip;",
+        "views": 6,
+        "likeCount": 2,
+        "lastPoster": "u2861382569306496",
+        "category": "案例与作品",
+        "url": "https://forum.trae.cn/t/topic/615896"
+      },
+      {
+        "id": 615895,
+        "title": "圣诞将至，我用TRAE Vibe Coding了一个圣诞贺卡送给TRAE中文社区的TRAE友们！！！",
+        "slug": "topic",
+        "postsCount": 6,
+        "replyCount": 3,
+        "createdAt": "2026-12-21T05:18:57.556Z",
+        "excerpt": "不知不觉又是一年即将结束，这一年可谓是波澜壮阔的一年，AI正在以一种惊人的速度在短短的一年内发展到一种令人叹为关止的水平。 但何其有幸，也是在这一年，我借助AI经历很多事情，见证了很多事情，我没有落后于时代飞速发展的脚步。何其有幸，在这A&hellip;",
+        "views": 23,
+        "likeCount": 16,
+        "lastPoster": "浮世千寻沫",
+        "category": "案例与作品",
+        "url": "https://forum.trae.cn/t/topic/615895"
+      }
+    ],
+    "activityUrl": "https://forum.trae.cn/t/topic/615886",
+    "categoryUrl": "https://forum.trae.cn/c/10-category/10"
+  }
+}
