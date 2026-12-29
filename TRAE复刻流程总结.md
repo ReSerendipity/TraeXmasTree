@@ -2,7 +2,7 @@
 
 > 用途：本对话里已经把《TRAE 社区圣诞树》完整跑通并验证过了（V1 基础版 + V2「冬夜极光 UI · 有温度的功能」+ V3「年报丰富版」+ V3.1「上线前质量优化」+ V4「前端 / 功能 / UI 体验升级」+ V5「参与式年报 2.0 & 分享传播」+ V6「纪念册年报」+ V7/V8/V9「跨页纪念册 / 公开样本称号 / 换算与藏品预览」+ V10「trae.cn UI 风格」+ V11「午夜深林 · 香槟金圣诞树」+ V12「礼盒 / 苹果 / 圣诞帽挂饰」+ V13「TRAE宝 主持的入馆问卷与观展身份年报」+ V14「终端启动 · 从 0 由社区共建 · 过渡转场」+ V15「官方 Vibe Coding 海报启动页 · 社区发帖 / 页面点亮双路径与弹幕」+ V15.1–V15.5「启动页去日期 / 去奖品，圣诞树与圣诞帽代码字符化，右侧 TRAE宝，回车后逐行绘制圣诞树并转场到问卷」+ V16「归树行动卡 · 私人许愿木牌 · 星愿快捷入口」+ V17「五站展签问卷 · 年报第五幕去重 · 雪地信箱本地 mock 版」）。这份文档把「规格、分阶段提示词、验收点、踩坑结论」以及历史活动投稿物料归档整理好，你只要在 TRAE 里按阶段重新生成一遍即可（既满足活动要求的「TRAE 制作截图/录屏」，又能复刻出一致的结果）。
 >
-> 成品位置：`TraeXmasTree/`（本机预览进程正在 `http://localhost:5178` 运行）
+> 成品位置：`traeXmasTree/`（本机预览进程正在 `http://localhost:5178` 运行）
 > 适配活动：TRAE 官方中文社区「🎅 圣诞一起 VibeCoding!」活动一（社区晒作品）+ 活动二（抖音视频）
 > 实测日期：2026-12-21（活动第 1 天；V1 跑通 → V2 视觉与情感升级 → V3 年报丰富版 → V3.1 上线质量审查 → V4 逐项执行 14 项优化 → V5 参与式年报 2.0 → V6 对照 B 站 / QQ / 网易云 / Spotify / 小红书 / 支付宝年度报告差距逐项补齐纪念册体验，并完成全量回归）
 >
@@ -200,7 +200,7 @@
 
 | 项 | 要求 | 说明 |
 | --- | --- | --- |
-| 工具 | TRAE（SOLO / Builder 均可，能读写文件 + 跑终端 + 内置浏览器预览） | 建议在一个**全新空目录** `TraeXmasTree` 里做，保证制作记录干净 |
+| 工具 | TRAE（SOLO / Builder 均可，能读写文件 + 跑终端 + 内置浏览器预览） | 建议在一个**全新空目录** `traeXmasTree` 里做，保证制作记录干净 |
 | Node | 22+（本次 v22.23.2 / npm 10.9.8） | `node -v` 确认；npm 源 npmmirror 可用 |
 | 网络 | 能访问 `forum.trae.cn` | 用于实时接口与离线快照生成 |
 | 开发者工具 | 浏览器 + 终端 | 用来 curl 验收、无痕窗口复核 |
@@ -330,7 +330,7 @@ C. 页面 UI（用中文，深色夜空 + 金色点缀 + 玻璃拟态，字体 s
    - 后台轮询：每 75 秒静默刷新 /api/tagged（页面隐藏时跳过；帖子数量/首尾 id 不变就不 setState）
 
 【目录结构约定】
-TraeXmasTree/
+traeXmasTree/
   index.html / package.json / tsconfig.json / vite.config.ts / server.mjs / README.md
   server/api.mjs
   scripts/fetch-snapshot.mjs
@@ -1361,7 +1361,7 @@ V6 的起点是用户给的一张对照表（B 站 2025 时光大厦、QQ 2024/2
 **Prompt（可直接发给 TRAE）**
 
 ```text
-阶段 5.16（V13）：给 TraeXmasTree 增加首次进入的「入馆问卷」，风格继续沿用 V10 的 trae.cn 近黑 + 荧光绿 UI，不改圣诞树本体与既有功能。
+阶段 5.16（V13）：给 traeXmasTree 增加首次进入的「入馆问卷」，风格继续沿用 V10 的 trae.cn 近黑 + 荧光绿 UI，不改圣诞树本体与既有功能。
 
 1) 新建 src/lib/quiz.ts：
    - 5 道与 TRAE 社区 / TRAE 程序相关的题（初见 / 工具间 / 社区回声 / 特别展馆 / 寄给 2027），每题 4 个选项，每个选项带一句判词和观展身份权重；每题可跳过。
@@ -1414,7 +1414,7 @@ V6 的起点是用户给的一张对照表（B 站 2025 时光大厦、QQ 2024/2
 **可直接粘贴的 Prompt**
 
 ```text
-继续在 TraeXmasTree 上做 V14，不退 V13 的入馆问卷与年报、不新增运行时依赖、不写死数据、不伪造 TRAE 过程证据：
+继续在 traeXmasTree 上做 V14，不退 V13 的入馆问卷与年报、不新增运行时依赖、不写死数据、不伪造 TRAE 过程证据：
 1) 用 BootTerminal 取代旧 loading-mask：黑绿 CRT 终端逐字打出 `npx trae-tree@2026 --cobuild --from-zero` 与真实社区数据 / 针叶换算，数据 + 3D 场景就绪后解锁输入框，输入社区名称按 Enter（或点回车按钮）入列，终端用断电折叠动画退场；分享深链仍直达。
 2) 读 `trae-xmas-cobuild-v1` 保存共建者名称与去重后的本机共建足迹（join / quiz / ornament / gift:<id> / lights / story / report / share）；顶栏显示「名称 +N 束光」，悬停列出足迹。
 3) TreeScene 新增 `startGrowth(duration, onDone)`：针叶与灯串着色器加 `uGrow` 按高度揭示；7 层冷杉底衬各自按树高逐层显形；挂饰、头像球、作品苹果、我的挂饰、星愿星在后段淡入 / 缩放；树顶星最后点亮；相机略拉远后在 78% 进度缓慢回标准机位；capture() 仍导出完整树。
@@ -1452,7 +1452,7 @@ V6 的起点是用户给的一张对照表（B 站 2025 时光大厦、QQ 2024/2
 **可直接粘贴的 Prompt**
 
 ```text
-继续在 TraeXmasTree 上做 V15，保留 V13 问卷与 V14 终端输入 / 从 0 生长流程，不改 3D 圣诞树本体、不新增依赖、不写死数据、不用图片生成：
+继续在 traeXmasTree 上做 V15，保留 V13 问卷与 V14 终端输入 / 从 0 生长流程，不改 3D 圣诞树本体、不新增依赖、不写死数据、不用图片生成：
 1) 重写 BootTerminal 为「官方海报启动页」：近黑底 + 细点阵；左上 TRAE 方块标识 + 字标，右上「TRAE 官方社区」；左侧「圣诞限定」+ 巨号白字「Vibe Coding」+ 右上像素圣诞帽 + 绿色小方块「12.21–12.25」+ 细横线；`</> tree.js` 三行代码 `const tree = new PixelTree();` / `tree.decorate();` / `tree.lights.on();` 逐字敲出，03 行深绿高亮 + 亮绿块光标 + 虚线进度；右侧用 inline SVG 画 30×38 方格像素冷杉（5 层绿、红/奶油 2×2 挂饰、拐杖糖、金色灯串、像素五角星与星屑、树干）和最右「活动奖品」T 恤 + 保温瓶；全部 HTML/CSS/SVG 实现。
 2) 代码逐字完成后显示真实日志（成员/主题/点赞、`#圣诞VibeCoding` 发帖数、针叶/灯串/挂饰换算）并解锁社区名称输入框；回车后写入 cobuild `join` 足迹，用亮灯淡出动画退场交给首访问卷，再接 V14 的从 0 生长；`?report=` 深链仍跳过启动页。
 3) 顶栏共建徽章改为按钮，显示「名称 + 发帖 N + 点亮 N」，点击打开 CoBuildPanel：01 社区发帖（真实 tag.topicCount 总数、去社区发帖 / 看活动规则外链、最新 6 篇发帖列表，点一篇关闭面板并聚焦树上对应苹果）；02 页面点亮（本机 journal.litTreeCount、按钮「点亮一次（弹幕飘过）」触发点亮全树 + 弹幕 + 计数 + toast，面板不关闭）。
@@ -1528,7 +1528,7 @@ V6 的起点是用户给的一张对照表（B 站 2025 时光大厦、QQ 2024/2
 **6.1 命令验证**
 
 ```powershell
-cd TraeXmasTree
+cd traeXmasTree
 npm run check                    # = tsc --noEmit && vite build（拆成 index / react / three 三个 chunk）
 $env:PORT=5178; npm start        # 另开一个终端窗口执行
 # 另一个终端：
@@ -1971,7 +1971,7 @@ curl.exe -s -o NUL -w "%{http_code}`n" "http://localhost:5178/%E0%A4%A"         
 ## 11. 项目文件地图（复刻后对照）
 
 ```text
-TraeXmasTree/
+traeXmasTree/
 ├── index.html                  # 标题/动态 description/OG·Twitter 元信息/内联 SVG favicon，挂载 /src/main.tsx
 ├── package.json                # dev / build / typecheck / check / preview / start / snapshot；依赖新增 qrcode-generator@^2.0.4（V5）
 ├── tsconfig.json

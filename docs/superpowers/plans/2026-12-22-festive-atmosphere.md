@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 为 TraeXmasTree 增加常驻的三层 3D 飘雪氛围，并把树下 6 个 3D 礼盒做成可悬停、可点击拆开的纯氛围交互（开盖 / 彩带 / 光柱 / 祝福气泡 / 6-6 彩蛋）。
+**Goal:** 为 traeXmasTree 增加常驻的三层 3D 飘雪氛围，并把树下 6 个 3D 礼盒做成可悬停、可点击拆开的纯氛围交互（开盖 / 彩带 / 光柱 / 祝福气泡 / 6-6 彩蛋）。
 
 **Architecture:** 雪与礼盒动画全部在 `TreeScene`（Three.js，shader 驱动 + 少量 CPU 粒子）内完成，复用现有 `burst` / `QUALITY_PRESETS` / 暂停机制；`PickData` 新增 `giftbox` 变体，`App.tsx` 拦截点击并渲染 DOM 祝福气泡；祝福语池与音效分别放 `src/lib/giftbox.ts` 与 `src/lib/audio.ts`。
 

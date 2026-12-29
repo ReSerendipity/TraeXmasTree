@@ -399,7 +399,7 @@ npm start               # http://localhost:5178
 ## 目录结构
 
 ```
-TraeXmasTree/
+traeXmasTree/
 ├── index.html                 # 入口（内联 SVG favicon、动态 description、OG/Twitter 分享元信息）
 ├── vite.config.ts             # Vite 配置 + 开发/预览中间件挂载 /api + three/react 拆包
 ├── server.mjs                 # 生产服务器：dist 静态托管（Brotli/gzip、immutable 缓存、安全头、路径边界）+ /api 薄代理
